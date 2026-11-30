@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recensement Maths — IEF de Saraya</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17243a;--line:#263750;--text:#edf4ff;--muted:#a9b8cc;--cyan:#36c5e8;--blue:#2878d0;--green:#32c48d;--red:#ef6575;--gold:#f5c45e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#08111f,#101d32);color:var(--text);font:15px/1.5 Arial,sans-serif}
+header{padding:26px 18px 20px;text-align:center;border-bottom:1px solid var(--line);background:#0b1628}
+header .tag{color:var(--cyan);font-weight:700;letter-spacing:2px;font-size:12px}
+h1{margin:7px 0 3px;font-size:clamp(22px,4vw,34px)}header p{margin:0;color:var(--muted)}
+.wrap{max-width:1120px;margin:25px auto;padding:0 15px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.tab{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}
+.tab{background:var(--panel2);color:var(--muted)}.tab.active{background:var(--cyan);color:#061421}
+.card{background:rgba(18,29,48,.97);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 12px 30px #0002}
+h2{font-size:20px;margin:0 0 16px}h3{font-size:16px;margin:18px 0 8px;color:#cceaff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;color:#c7d6e9;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;background:#0b1628;color:var(--text);border:1px solid #344761;border-radius:9px;padding:12px;font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #36c5e822}
+textarea{min-height:88px;resize:vertical}.full{grid-column:1/-1}
+.class-picker{position:relative}.class-toggle{width:100%;display:flex;justify-content:space-between;background:#0b1628;color:var(--text);border:1px solid #344761;border-radius:9px;padding:12px;font:inherit}.class-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;max-height:300px;overflow:auto;background:#101d30;border:1px solid #3b526f;border-radius:10px;padding:12px;box-shadow:0 12px 28px #0008}.class-group{margin:4px 0 10px}.class-group strong{display:block;color:var(--cyan);font-size:13px;margin:8px 0}.checkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}.check{display:flex;gap:7px;align-items:center;background:#0c192b;border:1px solid var(--line);border-radius:8px;padding:7px;color:var(--text);font-weight:400;margin:0;font-size:13px}.check input{width:auto;accent-color:var(--cyan)}.class-summary{font-size:12px;color:var(--muted);margin-top:6px;min-height:18px}
+.timetable-row{display:grid;grid-template-columns:1.15fr 1fr 1.2fr 1fr auto;gap:8px;align-items:end;background:#0c192b;border:1px solid var(--line);border-radius:10px;padding:10px;margin:9px 0}
+.timetable-row label{font-size:12px;margin-bottom:4px}.timetable-row .remove-row{padding:10px;background:#512b38;color:#ffe4e8}
+.timetable-row .custom-time{grid-column:1/-1}
+@media(max-width:760px){.timetable-row{grid-template-columns:1fr 1fr}.timetable-row .remove-row{grid-column:2}.timetable-row .custom-time{grid-column:1/-1}}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.primary{background:var(--cyan);color:#061421}.secondary{background:#253750;color:var(--text)}.success{background:var(--green);color:#062016}.danger{background:var(--red);color:#27070c}.gold{background:var(--gold);color:#2b2107}
+.note{color:var(--muted);font-size:13px}.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{background:#0c192b;border:1px solid var(--line);padding:14px;border-radius:12px}.stat strong{display:block;font-size:27px;color:var(--cyan)}.stat span{color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.toolbar input,.toolbar select{max-width:260px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--cyan);font-size:13px}td{font-size:14px}
+.smallbtn{padding:7px 10px;font-size:12px;margin:2px}.empty{text-align:center;color:var(--muted);padding:24px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+#loginBox{max-width:420px;margin:25px auto}.badge{display:inline-block;background:#123c50;color:#8de6fa;padding:3px 8px;border-radius:20px;font-size:12px}.admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.admin-nav button.active{background:var(--cyan);color:#061421}.role-label{color:var(--gold);font-weight:700}.school-summary{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:650px){.role-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.card{padding:15px}.wrap{margin:16px auto}}
+@media print{body{background:#fff;color:#111}header,.tabs,.no-print,.actions button,.toolbar{display:none!important}.card{background:#fff;color:#111;border:0;box-shadow:none;padding:0}th,td{color:#111;border-color:#ccc}.wrap{max-width:none;margin:0;padding:0}table{min-width:0}.stats{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="tag">ACADÉMIE DE KÉDOUGOU</div>
+  <h1>RECENSEMENT DES PROFESSEURS DE MATHÉMATIQUES</h1>
+  <p>IEF DE SARAYA · Première version simplifiée</p>
+</header>
+<main class="wrap">
+  <div class="tabs no-print">
+    <button class="tab active" id="tabForm" onclick="showTab('form')">➕ Recenser un enseignant</button>
+    <button class="tab" id="tabAdmin" onclick="showTab('admin')">🔐 Administration</button>
+  </div>
+
+  <section id="formSection">
+    <div class="card">
+      <h2>Fiche de recensement</h2>
+      <p class="note">Veuillez renseigner les informations avec exactitude. Les champs marqués * sont obligatoires.</p>
+      <form id="teacherForm">
+        <input type="hidden" id="editId">
+        <div class="grid">
+          <div><label for="name">Nom et prénom(s) *</label><input id="name" required maxlength="120" placeholder="Ex. : Mamadou Diallo"></div>
+          <div><label for="email">Adresse e-mail *</label><input id="email" type="email" required maxlength="150" placeholder="nom@exemple.com"></div>
+          <div><label for="school">Établissement *</label><select id="school" required></select></div>
+          <div><label for="status">Statut / corps (facultatif)</label><select id="status"><option value="">Non renseigné</option><option>Professeur titulaire</option><option>Contractuel</option><option>Vacataire</option><option>Autre</option></select></div>
+          <div class="full">
+            <label>Classes enseignées *</label>
+            <div class="class-picker">
+              <button type="button" class="class-toggle" id="classToggle" aria-expanded="false" onclick="toggleClassMenu()">
+                <span id="classLabel">Sélectionner les classes</span><span>▼</span>
+              </button>
+              <div id="classMenu" class="class-menu hidden"></div>
+              <div id="classSummary" class="class-summary">Aucune classe sélectionnée.</div>
+            </div>
+          </div>
+          <div class="full">
+<label>Emploi du temps par classe *</label>
+<p class="note">Pour chaque cours, choisissez la classe, le jour et l'horaire. Ajoutez une ligne pour chaque séance.</p>
+<div id="timetableRows"></div>
+<div class="actions"><button type="button" class="secondary" onclick="addTimetableRow()">＋ Ajouter une séance</button></div>
+<p id="timetableHelp" class="note">Au moins une séance doit être renseignée pour chaque classe sélectionnée.</p>
+</div>
+<div class="full"><label for="scheduleNotes">Observations complémentaires (facultatif)</label><textarea id="scheduleNotes" placeholder="Autres précisions utiles…"></textarea></div>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit" id="submitBtn">Enregistrer le recensement</button>
+          <button class="secondary" type="reset" onclick="resetForm()">Effacer le formulaire</button>
+        </div>
+        <p id="formMessage" class="note" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="adminSection" class="hidden">
+    <div id="loginBox" class="card no-print">
+      <h2>Accès aux espaces administratifs</h2>
+      <p class="note">Choisissez votre profil. Le code est provisoire dans cette version de démonstration.</p>
+      <div class="role-grid">
+        <div><label for="accessRole">Profil d'accès</label><select id="accessRole" onchange="updateRoleLogin()"><option value="ief">Administration IEF</option><option value="chief">Chef d'établissement</option><option value="trainer">Formateur</option></select></div>
+        <div id="chiefSchoolBox" class="hidden"><label for="chiefSchool">Votre établissement</label><select id="chiefSchool"></select></div>
+      </div>
+      <label for="pin">Code d'accès</label><input id="pin" type="password" inputmode="numeric" placeholder="Code d'accès">
+      <div class="actions"><button class="primary" onclick="login()">Se connecter</button></div>
+      <p id="loginMessage" class="note"></p>
+      <p class="note">Code de démonstration : <strong>2026</strong>. Ce code et les profils ne constituent pas une authentification sécurisée.</p>
+    </div>
+    <div id="adminPanel" class="hidden">
+      <div class="card">
+        <h2>Tableau de bord — Saraya</h2>
+        <p id="accessBanner" class="note">Profil : <span class="role-label">Administration IEF</span></p>
+        <div class="stats">
+          <div class="stat"><strong id="totalTeachers">0</strong><span>Professeurs recensés</span></div>
+          <div class="stat"><strong id="totalSchools">0</strong><span>Établissements représentés</span></div>
+          <div class="stat"><strong id="totalClasses">0</strong><span>Classes / niveaux cochés</span></div>
+        </div>
+        <div class="toolbar no-print">
+          <button class="secondary" onclick="setAdminView('schools')">🏫 Établissements</button>
+          <button class="secondary" onclick="setAdminView('teachers')">👩‍🏫 Professeurs</button>
+          <button class="secondary" onclick="setAdminView('timetable')">📅 Emplois du temps</button>
+          <button class="secondary" onclick="window.print()">🖨 Imprimer / PDF</button>
+          <button class="secondary" onclick="logout()">Déconnexion</button>
+        </div>
+        <section id="establishmentSection" class="card hidden">
+          <h2>Liste des établissements</h2>
+          <p class="note">Nombre de professeurs recensés et séances déclarées par établissement.</p>
+          <div class="toolbar no-print"><button class="success" onclick="exportSchoolsCSV()">⬇ Exporter la liste</button><button class="gold" id="addSchoolBtn" onclick="addSchool()">＋ Ajouter un établissement</button></div>
+          <div class="tablewrap"><table><thead><tr><th>Établissement</th><th>Professeurs</th><th>Séances déclarées</th><th class="no-print">Action</th></tr></thead><tbody id="schoolRows"></tbody></table></div>
+        </section>
+        <section id="teacherSection" class="card" data-print-section="teachers">
+          <h2>Liste générale des professeurs de mathématiques</h2>
+          <div class="toolbar no-print">
+            <input id="search" placeholder="Rechercher un enseignant…" oninput="renderTable()">
+            <select id="filterSchool" onchange="renderTable()"><option value="">Tous les établissements</option></select>
+            <button class="success" onclick="exportCSV()">⬇ Exporter la liste</button>
+          </div>
+          <div class="tablewrap">
+            <table><thead><tr><th>Nom et prénom(s)</th><th>E-mail</th><th>Établissement</th><th>Classes et emploi du temps</th><th>Statut</th><th class="no-print">Actions</th></tr></thead>
+            <tbody id="teacherRows"></tbody></table>
+            <div id="emptyState" class="empty">Aucun enseignant enregistré pour le moment.</div>
+          </div>
+        </section>
+        <section id="generatedTimetable" class="card hidden" data-print-section="generated">
+          <h2>Emploi du temps récapitulatif des professeurs</h2>
+          <p class="note">Planning établi automatiquement à partir des jours, classes et horaires communiqués par les enseignants.</p>
+          <div class="toolbar no-print">
+            <select id="timetableSchoolFilter" onchange="renderGeneratedTimetable()"><option value="">Tous les établissements</option></select>
+            <select id="timetableDayFilter" onchange="renderGeneratedTimetable()"><option value="">Tous les jours</option></select>
+            <button class="secondary" onclick="window.print()">🖨 Imprimer / PDF</button>
+            <button class="success" onclick="exportTimetableCSV()">⬇ Exporter l'emploi du temps</button>
+            <button class="secondary" onclick="document.getElementById('generatedTimetable').classList.add('hidden')">Fermer</button>
+          </div>
+          <div id="timetableSummary" class="note"></div>
+          <div class="tablewrap">
+            <table><thead><tr><th>Jour</th><th>Horaire</th><th>Établissement</th><th>Classe</th><th>Professeur</th><th>Adresse e-mail</th></tr></thead>
+            <tbody id="generatedTimetableRows"></tbody></table>
+            <div id="generatedTimetableEmpty" class="empty hidden">Aucune séance ne correspond aux filtres sélectionnés.</div>
+          </div>
+        </section>
+      </div>
+      <p class="note">Les données sont enregistrées dans le navigateur utilisé. Pour partager les données entre plusieurs appareils, une base centralisée sécurisée sera nécessaire.</p>
+    </div>
+  </section>
+</main>
+<footer>RECENSEMENT MATHS · IEF DE SARAYA · Version 2.0</footer>
+<script>
+const DEFAULT_SCHOOLS = [
+"Lycée de Saraya","Lycée de Khossanto","Lycée de Sabodala",
+"CEM de Nafadji","CEM de Missira Sirimana","CEM de Médina Baffé","CEM de Tenkoto",
+"CEM de Bransan","CEM de Saiensoutou","CEM de Diakha Madina","CEM de Mamakhono",
+"CEM de Kondokhou","CEM de Moussala Mahinamine","CEM de Diakhaba","CEM de Bembou"
+];
+const CLASS_OPTIONS = [];
+["6e","5e","4e","3e"].forEach(level=>"ABCDEF".split("").forEach(section=>CLASS_OPTIONS.push(level+" "+section)));
+["Seconde","Première","Terminale"].forEach(level=>"ABCDEFGHIJ".split("").forEach(series=>CLASS_OPTIONS.push(level+" série "+series)));
+const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+const TIME_SLOTS=["08h-10h","10h-12h","12h-14h","14h-16h","16h-18h","Horaire personnalisé"];
+const KEY="recensement_maths_saraya_v1";
+const SCHOOL_KEY="recensement_maths_saraya_schools_v1";
+let teachers=[], schools=[], authenticated=false, currentRole="ief", currentSchool="";
+function load(){
+  try{teachers=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){teachers=[]}
+  try{schools=JSON.parse(localStorage.getItem(SCHOOL_KEY)||"null")||[...DEFAULT_SCHOOLS]}catch(e){schools=[...DEFAULT_SCHOOLS]}
+  renderSchools(); renderClasses(); updateRoleLogin();
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(teachers));localStorage.setItem(SCHOOL_KEY,JSON.stringify(schools))}
+function renderSchools(){
+  const current=document.getElementById("school").value;
+  document.getElementById("school").innerHTML='<option value="">Choisir un établissement</option>'+schools.map(s=>`<option>${escapeHTML(s)}</option>`).join("");
+  if(schools.includes(current))document.getElementById("school").value=current;
+  document.getElementById("filterSchool").innerHTML='<option value="">Tous les établissements</option>'+schools.map(s=>`<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
+  const chief=document.getElementById("chiefSchool");if(chief)chief.innerHTML=schools.map(s=>`<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
+}
+function renderClasses(){
+  const groups=[["Collège",CLASS_OPTIONS.filter(c=>/^(6e|5e|4e|3e) /.test(c))],
+    ["Lycée",CLASS_OPTIONS.filter(c=>/^(Seconde|Première|Terminale) /.test(c))]];
+  document.getElementById("classMenu").innerHTML=groups.map(([title,items])=>`<div class="class-group"><strong>${title}</strong><div class="checkgrid">${items.map(c=>`<label class="check"><input type="checkbox" name="classChoice" value="${escapeHTML(c)}" onchange="updateClassSummary();refreshTimetableClassOptions()"> ${escapeHTML(c)}</label>`).join("")}</div></div>`).join("");
+  updateClassSummary();
+}
+function toggleClassMenu(){
+  const menu=document.getElementById("classMenu"),button=document.getElementById("classToggle");
+  menu.classList.toggle("hidden");button.setAttribute("aria-expanded",String(!menu.classList.contains("hidden")));
+}
+function updateClassSummary(){
+  const selected=[...document.querySelectorAll('input[name="classChoice"]:checked')].map(x=>x.value);
+  document.getElementById("classLabel").textContent=selected.length?selected.length+" classe(s) sélectionnée(s)":"Sélectionner les classes";
+  document.getElementById("classSummary").textContent=selected.length?selected.join(" · "):"Aucune classe sélectionnée.";
+}
+function addTimetableRow(data={}){
+ const selected=[...document.querySelectorAll('input[name="classChoice"]:checked')].map(x=>x.value);
+ const row=document.createElement("div");row.className="timetable-row";
+ const cls=selected.map(c=>`<option value="${escapeHTML(c)}" ${data.className===c?"selected":""}>${escapeHTML(c)}</option>`).join("");
+ const days=DAYS.map(d=>`<option ${data.day===d?"selected":""}>${d}</option>`).join("");
+ const slots=TIME_SLOTS.map(t=>`<option value="${t}" ${data.slot===t?"selected":""}>${t==="Horaire personnalisé"?"Autre horaire…":t}</option>`).join("");
+ row.innerHTML=`<div><label>Classe *</label><select class="tt-class" required><option value="">Choisir</option>${cls}</select></div>
+ <div><label>Jour *</label><select class="tt-day" required><option value="">Choisir</option>${days}</select></div>
+ <div><label>Horaire *</label><select class="tt-slot" required onchange="toggleCustomTime(this)"><option value="">Choisir</option>${slots}</select></div>
+ <div class="custom-time ${data.slot==="Horaire personnalisé"?"":"hidden"}"><label>Préciser l'horaire *</label><input class="tt-custom" type="text" placeholder="Ex. : 08h-09h" value="${escapeHTML(data.customTime||"")}" ${data.slot==="Horaire personnalisé"?"required":"disabled"}></div>
+ <button type="button" class="remove-row" onclick="this.parentElement.remove()" aria-label="Supprimer la séance">✕</button>`;
+ document.getElementById("timetableRows").appendChild(row);
+}
+function toggleCustomTime(select){
+ const row=select.closest(".timetable-row"),box=row.querySelector(".custom-time"),input=row.querySelector(".tt-custom"),custom=select.value==="Horaire personnalisé";
+ box.classList.toggle("hidden",!custom);input.disabled=!custom;input.required=custom;if(!custom)input.value="";
+}
+function selectedTimetable(){return [...document.querySelectorAll(".timetable-row")].map(row=>({
+ className:row.querySelector(".tt-class").value,day:row.querySelector(".tt-day").value,slot:row.querySelector(".tt-slot").value,
+ customTime:row.querySelector(".tt-slot").value==="Horaire personnalisé"?row.querySelector(".tt-custom").value.trim():""
+}));}
+function refreshTimetableClassOptions(){
+ const selected=[...document.querySelectorAll('input[name="classChoice"]:checked')].map(x=>x.value);
+ document.querySelectorAll(".tt-class").forEach(s=>{const old=s.value;s.innerHTML='<option value="">Choisir</option>'+selected.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");if(selected.includes(old))s.value=old;});
+}
+
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function showTab(tab){
+  document.getElementById("formSection").classList.toggle("hidden",tab!=="form");
+  document.getElementById("adminSection").classList.toggle("hidden",tab!=="admin");
+  document.getElementById("tabForm").classList.toggle("active",tab==="form");
+  document.getElementById("tabAdmin").classList.toggle("active",tab==="admin");
+}
+function resetForm(){
+  document.getElementById("editId").value="";
+  document.getElementById("submitBtn").textContent="Enregistrer le recensement";
+  document.getElementById("formMessage").textContent="";
+  document.querySelectorAll('input[name="classChoice"]').forEach(x=>x.checked=false);
+  document.getElementById("timetableRows").innerHTML="";
+  document.getElementById("timetableHelp").textContent="Au moins une séance doit être renseignée pour chaque classe sélectionnée.";
+  document.getElementById("classMenu").classList.add("hidden");
+  document.getElementById("classToggle").setAttribute("aria-expanded","false");
+  updateClassSummary();
+}
+document.getElementById("teacherForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const classes=[...document.querySelectorAll('input[name="classChoice"]:checked')].map(x=>x.value);
+  if(!classes.length){document.getElementById("formMessage").textContent="La sélection d'au moins une classe est obligatoire.";return}
+  const timetable=selectedTimetable();
+  const missing=classes.filter(c=>!timetable.some(s=>s.className===c&&s.day&&s.slot&&(s.slot!=="Horaire personnalisé"||s.customTime)));
+  if(missing.length){document.getElementById("formMessage").textContent="Renseignez au moins une séance pour chaque classe : "+missing.join(", ");document.getElementById("timetableHelp").textContent="Séances manquantes : "+missing.join(", ");return}
+  if(timetable.some(s=>!s.className||!s.day||!s.slot||(s.slot==="Horaire personnalisé"&&!s.customTime))){document.getElementById("formMessage").textContent="Complétez ou supprimez chaque ligne de séance inachevée.";return}
+  const id=document.getElementById("editId").value;
+  const record={id:id||String(Date.now()),name:document.getElementById("name").value.trim(),email:document.getElementById("email").value.trim(),school:document.getElementById("school").value,status:document.getElementById("status").value,classes,timetable,scheduleNotes:document.getElementById("scheduleNotes").value.trim(),updatedAt:new Date().toISOString()};
+  if(!record.name||!record.email||!record.school){document.getElementById("formMessage").textContent="Veuillez compléter les champs obligatoires.";return}
+  const duplicate=teachers.find(t=>t.email.toLowerCase()===record.email.toLowerCase()&&t.id!==id);
+  if(duplicate){document.getElementById("formMessage").textContent="Cette adresse e-mail est déjà enregistrée.";return}
+  if(id){teachers=teachers.map(t=>t.id===id?record:t);document.getElementById("formMessage").textContent="Fiche mise à jour."}
+  else{teachers.push(record);document.getElementById("formMessage").textContent="Recensement enregistré avec succès."}
+  save();e.target.reset();resetForm();renderTable();
+});
+function updateRoleLogin(){
+  const role=document.getElementById("accessRole").value;
+  document.getElementById("chiefSchoolBox").classList.toggle("hidden",role!=="chief");
+}
+function roleName(role){return role==="ief"?"Administration IEF":role==="chief"?"Chef d'établissement":"Formateur"}
+function login(){
+  if(document.getElementById("pin").value!=="2026"){document.getElementById("loginMessage").textContent="Code incorrect.";return}
+  currentRole=document.getElementById("accessRole").value;
+  currentSchool=currentRole==="chief"?document.getElementById("chiefSchool").value:"";
+  if(currentRole==="chief"&&!currentSchool){document.getElementById("loginMessage").textContent="Choisissez votre établissement.";return}
+  authenticated=true;document.getElementById("loginBox").classList.add("hidden");document.getElementById("adminPanel").classList.remove("hidden");
+  document.getElementById("accessBanner").innerHTML="Profil : <span class=\"role-label\">"+escapeHTML(roleName(currentRole))+"</span>"+(currentSchool?" · "+escapeHTML(currentSchool):"");
+  const filter=document.getElementById("filterSchool");filter.value=currentSchool;filter.disabled=currentRole==="chief";
+  document.getElementById("addSchoolBtn").classList.toggle("hidden",currentRole==="chief");
+  setAdminView("teachers");renderTable();renderSchoolsOverview();
+}
+function logout(){authenticated=false;currentRole="ief";currentSchool="";document.getElementById("adminPanel").classList.add("hidden");document.getElementById("loginBox").classList.remove("hidden");document.getElementById("pin").value="";document.getElementById("loginMessage").textContent="";showTab("form")}
+function renderTable(){
+  if(!authenticated)return;
+  const q=document.getElementById("search").value.toLowerCase(), f=currentRole==="chief"?currentSchool:document.getElementById("filterSchool").value;
+  const filtered=teachers.filter(t=>(!f||t.school===f)&&[t.name,t.email,t.school,...(t.classes||[])].join(" ").toLowerCase().includes(q));
+  const canManage=currentRole!=="chief";
+  document.getElementById("teacherRows").innerHTML=filtered.map(t=>`<tr><td>${escapeHTML(t.name)}</td><td>${escapeHTML(t.email)}</td><td>${escapeHTML(t.school)}</td><td>${(t.classes||[]).map(c=>{const ss=(t.timetable||[]).filter(s=>s.className===c).map(s=>escapeHTML(s.day)+" "+escapeHTML(s.slot==="Horaire personnalisé"?s.customTime:s.slot));return "<strong>"+escapeHTML(c)+"</strong>"+(ss.length?"<br>"+ss.join("<br>"):"")}).join("<br><br>")}</td><td>${escapeHTML(t.status||"—")}</td><td class="no-print">${canManage?`<button class="smallbtn secondary" onclick="editTeacher('${t.id}')">Modifier</button><button class="smallbtn danger" onclick="deleteTeacher('${t.id}')">Supprimer</button>`:"Consultation"}</td></tr>`).join("");
+  document.getElementById("emptyState").classList.toggle("hidden",filtered.length>0);
+  document.getElementById("totalTeachers").textContent=filtered.length;
+  document.getElementById("totalSchools").textContent=new Set(filtered.map(t=>t.school)).size;
+  document.getElementById("totalClasses").textContent=filtered.reduce((n,t)=>n+(t.classes||[]).length,0);
+  renderSchoolsOverview();
+}
+function setAdminView(view){
+  document.getElementById("establishmentSection").classList.toggle("hidden",view!=="schools");
+  document.getElementById("teacherSection").classList.toggle("hidden",view!=="teachers");
+  document.getElementById("generatedTimetable").classList.toggle("hidden",view!=="timetable");
+  if(view==="schools")renderSchoolsOverview();
+  if(view==="timetable")generateTimetable();
+}
+function renderSchoolsOverview(){
+  if(!authenticated)return;
+  const visibleSchools=currentRole==="chief"?[currentSchool]:schools;
+  const rows=visibleSchools.map(school=>{
+    const group=teachers.filter(t=>t.school===school),sessions=group.reduce((n,t)=>n+(t.timetable||[]).length,0);
+    return `<tr><td>${escapeHTML(school)}</td><td>${group.length}</td><td>${sessions}</td><td class="no-print">${currentRole==="chief"?"Votre établissement":`<button class="smallbtn secondary" onclick="selectSchoolAndView('${escapeHTML(school)}')">Voir les professeurs</button>`}</td></tr>`;
+  }).join("");
+  document.getElementById("schoolRows").innerHTML=rows;
+}
+function selectSchoolAndView(school){document.getElementById("filterSchool").value=school;document.getElementById("search").value="";setAdminView("teachers");renderTable();}
+function exportSchoolsCSV(){
+  const visibleSchools=currentRole==="chief"?[currentSchool]:schools;
+  const rows=[["Établissement","Nombre de professeurs","Nombre de séances"],...visibleSchools.map(s=>{const ts=teachers.filter(t=>t.school===s);return [s,ts.length,ts.reduce((n,t)=>n+(t.timetable||[]).length,0)]})];
+  downloadCSV(rows,"liste_etablissements_IEF_Saraya.csv");
+}
+function downloadCSV(rows,filename){
+  const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function editTeacher(id){
+  const t=teachers.find(x=>x.id===id);if(!t)return;
+  showTab("form");document.getElementById("editId").value=t.id;
+  document.getElementById("name").value=t.name;document.getElementById("email").value=t.email;
+  document.getElementById("school").value=t.school;document.getElementById("status").value=t.status||"";
+  document.getElementById("scheduleNotes").value=t.scheduleNotes||t.schedule||"";
+  document.querySelectorAll('input[name="classChoice"]').forEach(x=>x.checked=t.classes.includes(x.value));
+  updateClassSummary();refreshTimetableClassOptions();
+  document.getElementById("timetableRows").innerHTML="";
+  (t.timetable||[]).forEach(s=>addTimetableRow(s));
+  document.getElementById("classMenu").classList.add("hidden");
+  document.getElementById("classToggle").setAttribute("aria-expanded","false");
+  document.getElementById("submitBtn").textContent="Enregistrer les modifications";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteTeacher(id){
+  const t=teachers.find(x=>x.id===id);if(!t||!confirm("Supprimer la fiche de "+t.name+" ?"))return;
+  teachers=teachers.filter(x=>x.id!==id);save();renderTable();
+}
+function addSchool(){
+  const s=prompt("Nom du nouvel établissement :");if(!s||!s.trim())return;
+  const name=s.trim();if(schools.some(x=>x.toLowerCase()===name.toLowerCase())){alert("Cet établissement existe déjà.");return}
+  schools.push(name);schools.sort((a,b)=>a.localeCompare(b,"fr"));save();renderSchools();alert("Établissement ajouté.");
+}
+function generateTimetable(){
+  if(!authenticated)return;
+  const schoolSelect=document.getElementById("timetableSchoolFilter");
+  schoolSelect.innerHTML=(currentRole==="chief"?`<option value="${escapeHTML(currentSchool)}">${escapeHTML(currentSchool)}</option>`:'<option value="">Tous les établissements</option>'+schools.map(s=>`<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join(""));
+  schoolSelect.value=currentRole==="chief"?currentSchool:"";schoolSelect.disabled=currentRole==="chief";
+  const daySelect=document.getElementById("timetableDayFilter");
+  daySelect.innerHTML='<option value="">Tous les jours</option>'+DAYS.map(d=>`<option value="${d}">${d}</option>`).join("");
+  document.getElementById("generatedTimetable").classList.remove("hidden");
+  renderGeneratedTimetable();
+  document.getElementById("generatedTimetable").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function timetableEntries(){
+  const entries=[];
+  teachers.filter(t=>currentRole!=="chief"||t.school===currentSchool).forEach(t=>(t.timetable||[]).forEach(s=>{
+    if(s.day&&s.slot&&s.className)entries.push({
+      day:s.day,time:s.slot==="Horaire personnalisé"?s.customTime:s.slot,
+      school:t.school,className:s.className,name:t.name,email:t.email
+    });
+  }));
+  const dayOrder=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
+  function timeMinutes(value){
+    const m=String(value).match(/(\\d{1,2})h(?:[:](\\d{2}))?/i);
+    return m?Number(m[1])*60+Number(m[2]||0):9999;
+  }
+  return entries.sort((a,b)=>dayOrder.indexOf(a.day)-dayOrder.indexOf(b.day)||timeMinutes(a.time)-timeMinutes(b.time)||a.school.localeCompare(b.school,"fr")||a.className.localeCompare(b.className,"fr"));
+}
+function renderGeneratedTimetable(){
+  if(!authenticated)return;
+  const school=document.getElementById("timetableSchoolFilter").value;
+  const day=document.getElementById("timetableDayFilter").value;
+  const entries=timetableEntries().filter(e=>(!school||e.school===school)&&(!day||e.day===day));
+  document.getElementById("generatedTimetableRows").innerHTML=entries.map(e=>`<tr><td>${escapeHTML(e.day)}</td><td>${escapeHTML(e.time)}</td><td>${escapeHTML(e.school)}</td><td>${escapeHTML(e.className)}</td><td>${escapeHTML(e.name)}</td><td>${escapeHTML(e.email)}</td></tr>`).join("");
+  document.getElementById("generatedTimetableEmpty").classList.toggle("hidden",entries.length>0);
+  document.getElementById("timetableSummary").textContent=entries.length+" séance(s) affichée(s) · "+new Set(entries.map(e=>e.name+"|"+e.school)).size+" professeur(s) concerné(s).";
+}
+function exportTimetableCSV(){
+  const school=document.getElementById("timetableSchoolFilter").value;
+  const day=document.getElementById("timetableDayFilter").value;
+  const entries=timetableEntries().filter(e=>(!school||e.school===school)&&(!day||e.day===day));
+  const rows=[["Jour","Horaire","Établissement","Classe","Professeur","Adresse e-mail"],...entries.map(e=>[e.day,e.time,e.school,e.className,e.name,e.email])];
+  const csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="emploi_du_temps_maths_IEF_Saraya.csv";a.click();URL.revokeObjectURL(url);
+}
+function exportCSV(){
+  const f=currentRole==="chief"?currentSchool:document.getElementById("filterSchool").value;
+  const visibleTeachers=teachers.filter(t=>!f||t.school===f);
+  const rows=[["Nom et prénom(s)","Adresse e-mail","Établissement","Statut","Classes enseignées","Emploi du temps détaillé","Observations"],
+    ...visibleTeachers.map(t=>[t.name,t.email,t.school,t.status,(t.classes||[]).join(" ; "),(t.timetable||[]).map(s=>`${s.className} — ${s.day} — ${s.slot==="Horaire personnalisé"?s.customTime:s.slot}`).join(" ; "),t.scheduleNotes||t.schedule||""])];
+  downloadCSV(rows,currentRole==="chief"?"professeurs_"+safeFilename(currentSchool)+".csv":"recensement_maths_IEF_Saraya.csv");
+}
+function safeFilename(value){return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_")}
+
+load();
+addTimetableRow();
+</script>
+</body>
+</html>
