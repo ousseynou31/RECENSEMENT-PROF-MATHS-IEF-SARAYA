@@ -204,15 +204,11 @@ footer a{color:#9fe7f8;text-decoration:none}footer a:hover{text-decoration:under
   <section id="adminSection" class="hidden">
     <div id="loginBox" class="card no-print">
       <h2>Accès aux espaces administratifs</h2>
-      <p class="note">Choisissez votre profil. Le code est provisoire dans cette version de démonstration.</p>
-      <div class="role-grid">
-        <div><label for="accessRole">Profil d'accès</label><select id="accessRole" onchange="updateRoleLogin()"><option value="ief">Inspecteurs</option><option value="chief">Chef d'établissement</option><option value="trainer">Formateur</option></select></div>
-        <div id="chiefSchoolBox" class="hidden"><label for="chiefSchool">Votre établissement</label><select id="chiefSchool"></select></div>
-      </div>
-      <label for="pin">Code d'accès</label><input id="pin" type="password" inputmode="numeric" placeholder="Code d'accès">
+      <p class="note">Connectez-vous avec le compte administratif qui vous a été attribué.</p>
+      <label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="username" required placeholder="nom@exemple.com">
+      <label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Mot de passe">
       <div class="actions"><button class="primary" onclick="login()">Se connecter</button></div>
-      <p id="loginMessage" class="note"></p>
-      <p class="note">Code de démonstration : <strong>2026</strong>. Ce code et les profils ne constituent pas une authentification sécurisée.</p>
+      <p id="loginMessage" class="note" role="status" aria-live="polite"></p>
     </div>
     <div id="adminPanel" class="hidden">
       <div class="card">
@@ -279,6 +275,9 @@ footer a{color:#9fe7f8;text-decoration:none}footer a:hover{text-decoration:under
   <div><a href="mailto:dioufousseynou31@gmail.com">dioufousseynou31@gmail.com</a></div>
   <div style="margin-top:10px">© 2026 DF-Technologie — Tous droits réservés.</div>
 </footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const DEFAULT_SCHOOLS = [
 "Lycée de Saraya","Lycée de Khossanto","Lycée de Sabodala",
@@ -288,21 +287,45 @@ const DEFAULT_SCHOOLS = [
 ];
 const CLASS_OPTIONS = [];
 ["6e","5e","4e","3e"].forEach(level=>"ABCDEF".split("").forEach(section=>CLASS_OPTIONS.push(level+" "+section)));
-["Seconde","Première","Terminale"].forEach(level=>"ABCDEFGHIJ".split("").forEach(series=>CLASS_OPTIONS.push(level+" série "+series)));
+["Seconde S","Seconde L","Première S2","Première S1","Première S3","Première L2","Première L’","Terminale S2","Terminale S1","Terminale S3","Terminale L2","Terminale L’"].forEach(level=>"ABCD".split("").forEach(section=>CLASS_OPTIONS.push(level+" "+section)));
 const DAYS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
 const TIME_SLOTS=["08h-10h","10h-12h","12h-14h","14h-16h","16h-18h","Horaire personnalisé"];
-const KEY="recensement_maths_saraya_v1";
-const SCHOOL_KEY="recensement_maths_saraya_schools_v1";
-let teachers=[], schools=[], authenticated=false, currentRole="ief", currentSchool="";
-function load(){
-  try{teachers=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){teachers=[]}
-  try{schools=JSON.parse(localStorage.getItem(SCHOOL_KEY)||"null")||[...DEFAULT_SCHOOLS]}catch(e){schools=[...DEFAULT_SCHOOLS]}
-  renderSchools(); renderClasses(); updateRoleLogin();
+const firebaseConfig = {
+  apiKey: "AIzaSyBLmeTgz5jBo6uvPZelMI3xoZAhQFHMA4J",
+  authDomain: "recensement-maths-saraya.firebaseapp.com",
+  projectId: "recensement-maths-saraya",
+  storageBucket: "recensement-maths-saraya.firebasestorage.app",
+  messagingSenderId: "872619759565",
+  appId: "1:872619759565:web:b1564032d658f68c3cd684"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let teachers=[], schools=[], schoolDocs=[], authenticated=false, currentRole="", currentSchool="", currentSchoolId="", selfEditSchoolId="";
+function slugSchool(name){return String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function schoolIdForName(name){const item=schoolDocs.find(x=>x.name===name);return item?item.id:slugSchool(name);}
+async function load(){
+  try{
+    const snap=await db.collection("schools").get();
+    schoolDocs=snap.docs.map(d=>({id:d.id,...d.data()}));
+    schools=schoolDocs.map(x=>x.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr"));
+    if(!schools.length) throw new Error("La collection schools est vide.");
+    renderSchools(); renderClasses(); updateRoleLogin();
+  }catch(error){
+    console.error("Chargement des établissements Firebase :",error);
+    schools=[...DEFAULT_SCHOOLS]; schoolDocs=schools.map(name=>({id:slugSchool(name),name}));
+    renderSchools(); renderClasses(); updateRoleLogin();
+    setFormMessage("Impossible de charger les établissements depuis Firebase. Vérifiez votre connexion puis actualisez la page.");
+  }
 }
-function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(teachers));localStorage.setItem(SCHOOL_KEY,JSON.stringify(schools));return true;}
-  catch(error){console.error("Échec de sauvegarde locale :",error);return false;}
+async function refreshTeachers(){
+  if(!authenticated){teachers=[];return;}
+  let query=db.collection("teachers");
+  if(currentRole==="chief") query=query.where("schoolId","==",currentSchoolId);
+  const snap=await query.get();
+  teachers=snap.docs.map(d=>({id:d.id,...d.data()}));
 }
+async function save(){return true;}
 function setFormMessage(message,type="error"){
   const box=document.getElementById("formMessage");box.textContent=message;
   box.className=type==="success"?"message-success":"message-error";
@@ -359,18 +382,20 @@ function normalizePhone(value){
   const digits=String(value||"").replace(/\D/g,"");
   return digits.length>=9?digits.slice(-9):digits;
 }
-function openOwnRecord(){
+async function openOwnRecord(){
   const input=document.getElementById("lookupPhone"),message=document.getElementById("lookupMessage"),phone=normalizePhone(input.value);
   if(phone.length!==9){message.textContent="Saisissez un numéro de téléphone valide comportant 9 chiffres (avec ou sans indicatif +221).";message.className="message-error";return}
-  const matches=teachers.filter(t=>normalizePhone(t.phone||"")===phone);
-  if(matches.length===0){
-    message.textContent="Aucune fiche ne correspond à ce numéro. Si votre fiche a été créée dans une ancienne version avec une adresse e-mail, demandez une première mise à jour du numéro à l’administration.";
-    message.className="message-error";return;
-  }
-  if(matches.length>1){message.textContent="Plusieurs fiches utilisent ce numéro. Contactez l’administration pour éviter une modification de la mauvaise fiche.";message.className="message-error";return}
-  message.textContent="Fiche retrouvée. Vous pouvez corriger vos informations ci-dessous.";message.className="message-success";
-  editTeacher(matches[0].id);
-  setFormMessage("Fiche ouverte pour modification. Vérifiez les informations puis cliquez sur « Enregistrer les modifications ». ","success");
+  try{
+    const doc=await db.collection("teachers").doc(phone).get();
+    if(!doc.exists){message.textContent="Aucune fiche ne correspond à ce numéro.";message.className="message-error";return;}
+    const record={id:doc.id,...doc.data()};
+    teachers=teachers.filter(t=>t.id!==record.id);teachers.push(record);selfEditSchoolId=record.schoolId||"";
+    message.textContent="Fiche retrouvée. Vous pouvez corriger vos informations ci-dessous.";message.className="message-success";
+    editTeacher(record.id);
+    document.getElementById("phone").readOnly=true;
+    document.getElementById("school").disabled=true;
+    setFormMessage("Fiche retrouvée dans Firebase. Le numéro et l’établissement restent inchangés.","success");
+  }catch(error){console.error(error);message.textContent="Impossible de consulter cette fiche. Réessayez.";message.className="message-error";}
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function returnHome(){
@@ -409,6 +434,7 @@ function toggleCorpsGradeAutre(){
 document.getElementById("corpsGrade").addEventListener("change",toggleCorpsGradeAutre);
 function resetForm(keepMessage=false){
   document.getElementById("editId").value="";
+  document.getElementById("phone").readOnly=false;document.getElementById("school").disabled=false;selfEditSchoolId="";
   document.getElementById("profilEnseignement").value="";
   document.getElementById("corpsGrade").value="";document.getElementById("corpsGradeAutre").value="";toggleCorpsGradeAutre();
   document.getElementById("submitBtn").textContent="Enregistrer le recensement";
@@ -420,52 +446,70 @@ function resetForm(keepMessage=false){
   document.getElementById("classToggle").setAttribute("aria-expanded","false");
   updateClassSummary();
 }
-document.getElementById("teacherForm").addEventListener("submit",e=>{
+document.getElementById("teacherForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const corpsGradeChoice=document.getElementById("corpsGrade").value.trim();
-  const corpsGradeAutre=document.getElementById("corpsGradeAutre").value.trim();
-  const corpsGrade=corpsGradeChoice==="__AUTRE__"?corpsGradeAutre:corpsGradeChoice;
-  if(!corpsGrade){setFormMessage("Le corps / grade est obligatoire. Veuillez le renseigner.");document.getElementById("corpsGrade").focus();return}
-  const classes=[...document.querySelectorAll('input[name="classChoice"]:checked')].map(x=>x.value);
-  if(!classes.length){setFormMessage("La sélection d'au moins une classe est obligatoire.");return}
-  const timetable=selectedTimetable();
-  const missing=classes.filter(c=>!timetable.some(s=>s.className===c&&s.day&&s.slot&&(s.slot!=="Horaire personnalisé"||s.customTime)));
-  if(missing.length){setFormMessage("Renseignez au moins une séance pour chaque classe : "+missing.join(", "));document.getElementById("timetableHelp").textContent="Séances manquantes : "+missing.join(", ");return}
-  if(timetable.some(s=>!s.className||!s.day||!s.slot||(s.slot==="Horaire personnalisé"&&!s.customTime))){setFormMessage("Complétez ou supprimez chaque ligne de séance inachevée.");return}
-  const id=document.getElementById("editId").value;
-  const record={id:id||String(Date.now()),name:document.getElementById("name").value.trim(),phone:document.getElementById("phone").value.trim(),school:document.getElementById("school").value,profilEnseignement:document.getElementById("profilEnseignement").value,corpsGrade,classes,timetable,scheduleNotes:document.getElementById("scheduleNotes").value.trim(),updatedAt:new Date().toISOString()};
-  const normalizedPhone=normalizePhone(record.phone);
-  if(!record.name||normalizedPhone.length!==9||!record.school||!record.profilEnseignement){setFormMessage("Veuillez renseigner un numéro de téléphone sénégalais valide (9 chiffres), le nom et l’établissement.");return}
-  // Unicité du téléphone : comparaison des 9 derniers chiffres (avec ou sans +221).
-  // Lors d’une modification, la fiche courante est exclue du contrôle.
-  const duplicate=teachers.find(t=>normalizePhone(t.phone||"")===normalizedPhone&&t.id!==id);
-  if(duplicate){setFormMessage("Enregistrement refusé : ce numéro de téléphone existe déjà dans la base de données. Chaque enseignant doit utiliser un numéro unique.");document.getElementById("phone").focus();return}
-  const previousTeachers=[...teachers],previousSchools=[...schools];
-  if(id)teachers=teachers.map(t=>t.id===id?record:t);else teachers.push(record);
-  if(!save()){
-    teachers=previousTeachers;schools=previousSchools;
-    setFormMessage("L'enregistrement n'a pas pu être confirmé. Vos informations restent affichées : vérifiez l'espace disponible dans le navigateur, puis réessayez. Ne fermez pas cette page avant la nouvelle tentative.");return;
-  }
-  const successText=id?"Modification enregistrée avec succès ! Vos informations ont bien été sauvegardées sur cet appareil.":"Enregistrement réussi ! Votre recensement a bien été sauvegardé sur cet appareil.";
-  e.target.reset();resetForm(true);setFormMessage(successText,"success");renderTable();
+  const btn=document.getElementById("submitBtn");btn.disabled=true;
+  try{
+    const corpsGradeChoice=document.getElementById("corpsGrade").value.trim();
+    const corpsGradeAutre=document.getElementById("corpsGradeAutre").value.trim();
+    const corpsGrade=corpsGradeChoice==="__AUTRE__"?corpsGradeAutre:corpsGradeChoice;
+    if(!corpsGrade){setFormMessage("Le corps / grade est obligatoire.");return}
+    const classes=[...document.querySelectorAll('input[name="classChoice"]:checked')].map(x=>x.value);
+    if(!classes.length){setFormMessage("La sélection d'au moins une classe est obligatoire.");return}
+    const timetable=selectedTimetable();
+    const missing=classes.filter(c=>!timetable.some(s=>s.className===c&&s.day&&s.slot&&(s.slot!=="Horaire personnalisé"||s.customTime)));
+    if(missing.length){setFormMessage("Renseignez au moins une séance pour chaque classe : "+missing.join(", "));return}
+    if(timetable.some(s=>!s.className||!s.day||!s.slot||(s.slot==="Horaire personnalisé"&&!s.customTime))){setFormMessage("Complétez ou supprimez chaque ligne de séance inachevée.");return}
+    const phone=normalizePhone(document.getElementById("phone").value);
+    const school=document.getElementById("school").value;
+    const editId=document.getElementById("editId").value;
+    if(phone.length!==9||!school){setFormMessage("Numéro de téléphone invalide ou établissement manquant.");return}
+    if(editId && normalizePhone(editId)!==phone){setFormMessage("Le numéro de téléphone ne peut pas être modifié.");return}
+    const schoolId=selfEditSchoolId||schoolIdForName(school);
+    const record={id:phone,name:document.getElementById("name").value.trim(),phone,school,schoolId,profilEnseignement:document.getElementById("profilEnseignement").value,corpsGrade,classes,timetable,scheduleNotes:document.getElementById("scheduleNotes").value.trim(),updatedAt:new Date().toISOString()};
+    if(!record.name||!record.profilEnseignement||!schoolId){setFormMessage("Veuillez compléter les champs obligatoires et vérifier l’établissement.");return}
+    const ref=db.collection("teachers").doc(phone),existing=await ref.get();
+    if(existing.exists&&!editId){setFormMessage("Enregistrement refusé : ce numéro de téléphone existe déjà.");return}
+    if(editId&&!existing.exists){setFormMessage("La fiche à modifier n’existe plus dans Firebase.");return}
+    if(editId && !authenticated && existing.data().schoolId!==record.schoolId){setFormMessage("L’établissement d’une fiche existante ne peut pas être modifié par l’enseignant.");return}
+    await ref.set(record,{merge:false});
+    if(authenticated) await refreshTeachers();
+    e.target.reset();resetForm(true);setFormMessage(editId?"Modification enregistrée dans Firebase.":"Recensement enregistré dans Firebase.","success");
+    if(authenticated)renderTable();
+  }catch(error){console.error("Erreur Firestore :",error);setFormMessage(error.code==="permission-denied"?"Opération refusée par les règles de sécurité Firebase. Vérifiez vos droits.":"Échec de communication avec Firebase. Vérifiez la connexion et réessayez.");}
+  finally{btn.disabled=false;}
 });
-function updateRoleLogin(){
-  const role=document.getElementById("accessRole").value;
-  document.getElementById("chiefSchoolBox").classList.toggle("hidden",role!=="chief");
+
+function updateRoleLogin(){}
+function roleName(role){return role==="chief"?"Chef d’établissement":role==="formateur"?"Formateur":"Inspecteur"}
+async function login(){
+  const msg=document.getElementById("loginMessage");msg.textContent="Connexion en cours…";
+  try{
+    const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+    const credential=await auth.signInWithEmailAndPassword(email,password);
+    const profileSnap=await db.collection("adminUsers").doc(credential.user.uid).get();
+    if(!profileSnap.exists) throw new Error("Compte administratif non autorisé.");
+    const profile=profileSnap.data();
+    if(profile.active!==true) throw new Error("Ce compte administratif est désactivé.");
+    if(profile.role==="administrateur_general"){
+      currentRole=profile.profile==="formateur"?"formateur":"inspecteur";currentSchool="";currentSchoolId="";
+    }else if(profile.role==="chef_etablissement" && typeof profile.schoolId==="string"){
+      currentRole="chief";currentSchoolId=profile.schoolId;
+      const schoolDoc=await db.collection("schools").doc(currentSchoolId).get();
+      if(!schoolDoc.exists) throw new Error("L’établissement associé à ce compte est introuvable.");
+      currentSchool=schoolDoc.data().name;
+    }else throw new Error("Rôle administratif non reconnu.");
+    authenticated=true;await refreshTeachers();
+    document.getElementById("loginBox").classList.add("hidden");document.getElementById("adminPanel").classList.remove("hidden");
+    document.getElementById("accessBanner").innerHTML="Profil : <span class=\"role-label\">"+escapeHTML(roleName(currentRole))+"</span>"+(currentSchool?" · "+escapeHTML(currentSchool):"");
+    const filter=document.getElementById("filterSchool");filter.value=currentSchool;filter.disabled=currentRole==="chief";
+    document.getElementById("addSchoolBtn").classList.toggle("hidden",currentRole==="chief");
+    document.querySelectorAll('#teacherForm input,#teacherForm select,#teacherForm textarea').forEach(el=>{el.disabled=currentRole==="chief";});
+    setAdminView("teachers");renderTable();renderSchoolsOverview();msg.textContent="";
+  }catch(error){console.error(error);msg.textContent=error.message||"Échec de connexion. Vérifiez vos identifiants.";if(auth.currentUser)await auth.signOut();}
 }
-function roleName(role){return role==="ief"?"Administration IEF":role==="chief"?"Chef d'établissement":"Formateur"}
-function login(){
-  if(document.getElementById("pin").value!=="2026"){document.getElementById("loginMessage").textContent="Code incorrect.";return}
-  currentRole=document.getElementById("accessRole").value;
-  currentSchool=currentRole==="chief"?document.getElementById("chiefSchool").value:"";
-  if(currentRole==="chief"&&!currentSchool){document.getElementById("loginMessage").textContent="Choisissez votre établissement.";return}
-  authenticated=true;document.getElementById("loginBox").classList.add("hidden");document.getElementById("adminPanel").classList.remove("hidden");
-  document.getElementById("accessBanner").innerHTML="Profil : <span class=\"role-label\">"+escapeHTML(roleName(currentRole))+"</span>"+(currentSchool?" · "+escapeHTML(currentSchool):"");
-  const filter=document.getElementById("filterSchool");filter.value=currentSchool;filter.disabled=currentRole==="chief";
-  document.getElementById("addSchoolBtn").classList.toggle("hidden",currentRole==="chief");
-  setAdminView("teachers");renderTable();renderSchoolsOverview();
-}
-function logout(){authenticated=false;currentRole="ief";currentSchool="";document.getElementById("adminPanel").classList.add("hidden");document.getElementById("loginBox").classList.remove("hidden");document.getElementById("pin").value="";document.getElementById("loginMessage").textContent="";showTab("form")}
+async function logout(){try{await auth.signOut();}catch(e){console.warn(e)}authenticated=false;currentRole="";currentSchool="";currentSchoolId="";teachers=[];document.getElementById("adminPanel").classList.add("hidden");document.getElementById("loginBox").classList.remove("hidden");document.getElementById("authPassword").value="";document.getElementById("loginMessage").textContent="";document.querySelectorAll('#teacherForm input,#teacherForm select,#teacherForm textarea').forEach(el=>{el.disabled=false;});showTab("form")}
+
 function dayIndex(day){return DAYS.indexOf(day);}
 function sessionStartMinutes(value){
   const match=String(value||"").match(/(\d{1,2})h(?::?(\d{2}))?/i);
@@ -539,14 +583,19 @@ function editTeacher(id){
   document.getElementById("submitBtn").textContent="Enregistrer les modifications";
   window.scrollTo({top:0,behavior:"smooth"});
 }
-function deleteTeacher(id){
+async function deleteTeacher(id){
+  if(!authenticated||currentRole==="chief")return;
   const t=teachers.find(x=>x.id===id);if(!t||!confirm("Supprimer la fiche de "+t.name+" ?"))return;
-  teachers=teachers.filter(x=>x.id!==id);save();renderTable();
+  try{await db.collection("teachers").doc(normalizePhone(id)).delete();await refreshTeachers();renderTable();}
+  catch(error){console.error(error);alert("Suppression refusée ou impossible dans Firebase.");}
 }
-function addSchool(){
+async function addSchool(){
+  if(!authenticated||currentRole==="chief")return;
   const s=prompt("Nom du nouvel établissement :");if(!s||!s.trim())return;
-  const name=s.trim();if(schools.some(x=>x.toLowerCase()===name.toLowerCase())){alert("Cet établissement existe déjà.");return}
-  schools.push(name);schools.sort((a,b)=>a.localeCompare(b,"fr"));save();renderSchools();alert("Établissement ajouté.");
+  const name=s.trim(),id=slugSchool(name);
+  if(schools.some(x=>x.toLowerCase()===name.toLowerCase())){alert("Cet établissement existe déjà.");return}
+  try{await db.collection("schools").doc(id).set({name});schoolDocs.push({id,name});schools.push(name);schools.sort((a,b)=>a.localeCompare(b,"fr"));renderSchools();alert("Établissement ajouté dans Firebase.");}
+  catch(error){console.error(error);alert("Impossible d’ajouter cet établissement dans Firebase.");}
 }
 function generateTimetable(){
   if(!authenticated)return;
@@ -707,6 +756,16 @@ function safeFilename(value){return String(value).normalize("NFD").replace(/[\u0
 
 load();
 addTimetableRow();
+auth.onAuthStateChanged(async user=>{
+  if(!user||authenticated)return;
+  try{
+    const snap=await db.collection("adminUsers").doc(user.uid).get();
+    if(snap.exists && snap.data().active===true){
+      // Require explicit login action to avoid showing a stale privileged view.
+      await auth.signOut();
+    }else await auth.signOut();
+  }catch(e){console.warn("Session Firebase non restaurée :",e);}
+});
 </script>
 </body>
 </html>
