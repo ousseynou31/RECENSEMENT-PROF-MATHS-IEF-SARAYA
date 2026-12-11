@@ -483,30 +483,59 @@ document.getElementById("teacherForm").addEventListener("submit",async e=>{
 function updateRoleLogin(){}
 function roleName(role){return role==="chief"?"Chef d’établissement":role==="formateur"?"Formateur":"Inspecteur"}
 async function login(){
-  const msg=document.getElementById("loginMessage");msg.textContent="Connexion en cours…";
+  const msg=document.getElementById("loginMessage");
+  msg.textContent="Connexion en cours…";
   try{
-    const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+    const email=document.getElementById("authEmail").value.trim();
+    const password=document.getElementById("authPassword").value;
     const credential=await auth.signInWithEmailAndPassword(email,password);
-    const profileSnap=await db.collection("adminUsers").doc(credential.user.uid).get();
-    if(!profileSnap.exists) throw new Error("Compte administratif non autorisé.");
-    const profile=profileSnap.data();
-    if(profile.active!==true) throw new Error("Ce compte administratif est désactivé.");
+    const uid=credential.user && credential.user.uid ? credential.user.uid : "";
+    console.info("[Diagnostic connexion] Projet Firebase :", firebase.app().options.projectId);
+    console.info("[Diagnostic connexion] UID Authentication :", uid);
+    if(!uid) throw new Error("Firebase Authentication n'a pas retourné d'identifiant utilisateur.");
+
+    let profileSnap;
+    try{
+      profileSnap=await db.collection("adminUsers").doc(uid).get();
+    }catch(readError){
+      console.error("[Diagnostic connexion] Lecture adminUsers refusée :", readError);
+      throw new Error("Lecture du profil administratif impossible ("+(readError.code||"erreur inconnue")+"). Vérifiez les règles Firestore de adminUsers.");
+    }
+
+    console.info("[Diagnostic connexion] Document recherché : adminUsers/"+uid);
+    console.info("[Diagnostic connexion] Document trouvé :", profileSnap.exists);
+    if(!profileSnap.exists){
+      throw new Error("Profil administratif introuvable dans le projet "+firebase.app().options.projectId+". UID Authentication : "+uid+". Vérifiez que le document adminUsers porte exactement cet UID.");
+    }
+
+    const profile=profileSnap.data()||{};
+    console.info("[Diagnostic connexion] Champs du profil :", Object.keys(profile));
+    console.info("[Diagnostic connexion] active / role / profile :", profile.active, profile.role, profile.profile);
+    if(profile.active!==true) throw new Error("Ce compte administratif est désactivé (active doit être true).");
     if(profile.role==="administrateur_general"){
       currentRole=profile.profile==="formateur"?"formateur":"inspecteur";currentSchool="";currentSchoolId="";
     }else if(profile.role==="chef_etablissement" && typeof profile.schoolId==="string"){
       currentRole="chief";currentSchoolId=profile.schoolId;
       const schoolDoc=await db.collection("schools").doc(currentSchoolId).get();
-      if(!schoolDoc.exists) throw new Error("L’établissement associé à ce compte est introuvable.");
+      if(!schoolDoc.exists) throw new Error("L’établissement associé à ce compte est introuvable : "+currentSchoolId);
       currentSchool=schoolDoc.data().name;
-    }else throw new Error("Rôle administratif non reconnu.");
-    authenticated=true;await refreshTeachers();
-    document.getElementById("loginBox").classList.add("hidden");document.getElementById("adminPanel").classList.remove("hidden");
+    }else throw new Error("Rôle administratif non reconnu : "+String(profile.role));
+
+    authenticated=true;
+    await refreshTeachers();
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
     document.getElementById("accessBanner").innerHTML="Profil : <span class=\"role-label\">"+escapeHTML(roleName(currentRole))+"</span>"+(currentSchool?" · "+escapeHTML(currentSchool):"");
-    const filter=document.getElementById("filterSchool");filter.value=currentSchool;filter.disabled=currentRole==="chief";
+    const filter=document.getElementById("filterSchool");
+    filter.value=currentSchool;filter.disabled=currentRole==="chief";
     document.getElementById("addSchoolBtn").classList.toggle("hidden",currentRole==="chief");
     document.querySelectorAll('#teacherForm input,#teacherForm select,#teacherForm textarea').forEach(el=>{el.disabled=currentRole==="chief";});
     setAdminView("teachers");renderTable();renderSchoolsOverview();msg.textContent="";
-  }catch(error){console.error(error);msg.textContent=error.message||"Échec de connexion. Vérifiez vos identifiants.";if(auth.currentUser)await auth.signOut();}
+  }catch(error){
+    console.error("[Diagnostic connexion] Échec :",error);
+    msg.textContent=error.message||"Échec de connexion. Vérifiez vos identifiants.";
+    if(auth.currentUser) await auth.signOut();
+  }
 }
 async function logout(){try{await auth.signOut();}catch(e){console.warn(e)}authenticated=false;currentRole="";currentSchool="";currentSchoolId="";teachers=[];document.getElementById("adminPanel").classList.add("hidden");document.getElementById("loginBox").classList.remove("hidden");document.getElementById("authPassword").value="";document.getElementById("loginMessage").textContent="";document.querySelectorAll('#teacherForm input,#teacherForm select,#teacherForm textarea').forEach(el=>{el.disabled=false;});showTab("form")}
 
